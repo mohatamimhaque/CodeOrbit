@@ -1,0 +1,85 @@
+import React, { Suspense, lazy } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "./providers";
+import { AppShell } from "./AppShell";
+import { OrbitLoader } from "../components/OrbitLoader";
+import { apiRequest } from "../lib/api-client";
+import { OnboardingResponse } from "../types/domain";
+import { LoginPage } from "../features/auth/LoginPage";
+import { OnboardingPage } from "../features/onboarding/OnboardingPage";
+
+const DashboardPage = lazy(() => import("../features/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const RoadmapPage = lazy(() => import("../features/roadmap/RoadmapPage").then((m) => ({ default: m.RoadmapPage })));
+const RoadmapDayPage = lazy(() => import("../features/roadmap/RoadmapDayPage").then((m) => ({ default: m.RoadmapDayPage })));
+const DailyTasksPage = lazy(() => import("../features/daily-tasks/DailyTasksPage").then((m) => ({ default: m.DailyTasksPage })));
+const ProblemsPage = lazy(() => import("../features/problems/ProblemsPage").then((m) => ({ default: m.ProblemsPage })));
+const ProblemDetailPage = lazy(() => import("../features/problems/ProblemDetailPage").then((m) => ({ default: m.ProblemDetailPage })));
+const RevisionsPage = lazy(() => import("../features/revisions/RevisionsPage").then((m) => ({ default: m.RevisionsPage })));
+const AnalyticsPage = lazy(() => import("../features/analytics/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
+const PlatformProfilePage = lazy(() => import("../features/integrations/PlatformProfilePage").then((m) => ({ default: m.PlatformProfilePage })));
+const StudySessionsPage = lazy(() => import("../features/study-sessions/StudySessionsPage").then((m) => ({ default: m.StudySessionsPage })));
+const SettingsPage = lazy(() => import("../features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const AdminPage = lazy(() => import("../features/admin/AdminPage").then((m) => ({ default: m.AdminPage })));
+
+const AuthGate: React.FC = () => {
+  const { user, authReady } = useAuth();
+  const onboardingQ = useQuery({
+    queryKey: ["me", "onboarding"],
+    enabled: !!user,
+    queryFn: () => apiRequest<OnboardingResponse>("/users/me/onboarding"),
+  });
+
+  if (!authReady || (user && onboardingQ.isLoading)) {
+    return <OrbitLoader fullScreen label="Verifying your algeX session..." />;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (onboardingQ.data && !onboardingQ.data.onboarding_completed) {
+    return <Navigate to="/onboarding" replace />;
+  }
+  return <Outlet />;
+};
+
+const PublicOrLoginGate: React.FC = () => {
+  const { user, authReady } = useAuth();
+  if (!authReady) return <OrbitLoader fullScreen label="Checking authentication..." />;
+  if (user) return <Navigate to="/dashboard" replace />;
+  return <LoginPage />;
+};
+
+const OnboardingGate: React.FC = () => {
+  const { user, authReady } = useAuth();
+  if (!authReady) return <OrbitLoader fullScreen label="Loading..." />;
+  if (!user) return <Navigate to="/login" replace />;
+  return <OnboardingPage />;
+};
+
+export const AppRouter: React.FC = () => (
+  <BrowserRouter>
+    <Suspense fallback={<OrbitLoader fullScreen label="Loading view..." />}>
+      <Routes>
+        <Route path="/login" element={<PublicOrLoginGate />} />
+        <Route path="/onboarding" element={<OnboardingGate />} />
+        <Route element={<AuthGate />}>
+          <Route element={<AppShell />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/roadmap" element={<RoadmapPage />} />
+            <Route path="/roadmap/days/:dayNumber" element={<RoadmapDayPage />} />
+            <Route path="/tasks" element={<DailyTasksPage />} />
+            <Route path="/problems" element={<ProblemsPage />} />
+            <Route path="/problems/:problemId" element={<ProblemDetailPage />} />
+            <Route path="/revision" element={<RevisionsPage />} />
+            <Route path="/revisions" element={<Navigate to="/revision" replace />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/integrations/leetcode" element={<PlatformProfilePage key="leetcode" platform="leetcode" />} />
+            <Route path="/integrations/codeforces" element={<PlatformProfilePage key="codeforces" platform="codeforces" />} />
+            <Route path="/study-sessions" element={<StudySessionsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </Suspense>
+  </BrowserRouter>
+);

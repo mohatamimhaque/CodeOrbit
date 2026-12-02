@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CodeOrbit" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/co_primary</item>
+        <item name="colorOnPrimary">@color/co_on_primary</item>
+        <item name="colorSecondary">@color/co_accent</item>
+        <item name="android:colorBackground">@color/co_background</item>
+        <item name="colorSurface">@color/co_surface</item>
+        <item name="colorSurfaceVariant">@color/co_surface_variant</item>
+        <item name="colorOnSurface">@color/co_text_main</item>
+        <item name="colorOutline">@color/co_outline</item>
+        <item name="android:statusBarColor">@color/co_background</item>
+    </style>
+
+    <style name="Theme.CodeOrbit.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/co_splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_codeorbit_orbit</item>
+        <item name="postSplashScreenTheme">@style/Theme.CodeOrbit</item>
+    </style>
+</resources>

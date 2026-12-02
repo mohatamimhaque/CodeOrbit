@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "algeX Judge Bridge",
+  "version": "1.0.0",
+  "description": "Checks your online judge login status and pre-fills your solution from algeX into LeetCode, Codeforces, CSES, and AtCoder.",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "cookies"
+  ],
+  "host_permissions": [
+    "http://localhost:5173/*",
+    "http://127.0.0.1:5173/*",
+    "https://codeforces.com/*",
+    "https://leetcode.com/*",
+    "https://cses.fi/*",
+    "https://atcoder.jp/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost:5173/*",
+        "http://127.0.0.1:5173/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "algeX Judge Bridge",
+    "default_icon": {
+      "128": "icon.png"
+    }
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}

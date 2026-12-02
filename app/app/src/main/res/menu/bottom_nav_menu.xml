@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/homeFragment"
+        android:icon="@android:drawable/ic_menu_compass"
+        android:title="@string/nav_home" />
+    <item
+        android:id="@+id/roadmapFragment"
+        android:icon="@android:drawable/ic_menu_directions"
+        android:title="@string/nav_roadmap" />
+    <item
+        android:id="@+id/problemsFragment"
+        android:icon="@android:drawable/ic_menu_edit"
+        android:title="@string/nav_problems" />
+    <item
+        android:id="@+id/revisionFragment"
+        android:icon="@android:drawable/ic_menu_recent_history"
+        android:title="@string/nav_revision" />
+    <item
+        android:id="@+id/profileFragment"
+        android:icon="@android:drawable/ic_menu_myplaces"
+        android:title="@string/nav_profile" />
+</menu>

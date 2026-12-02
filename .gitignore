@@ -1,0 +1,39 @@
+# Secrets & Env
+env.local
+.env
+.env.*
+!.env.example
+local.properties
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Web
+web/node_modules/
+web/dist/
+*.tsbuildinfo
+
+# OS / Editor / Logs
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Local docs / prompts
+nine_month_dsa_curriculum_600plus_problems.md
+prompt1.txt
+prompt2.txt
+
+# Android / Gradle
+app/.gradle/
+app/build/
+app/app/build/
+app/.idea/
+*.iml
+*.keystore
+!debug.keystore

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>algeX Judge Bridge</title>
+    <style>
+      body {
+        width: 300px;
+        margin: 0;
+        padding: 14px;
+        font-family: Inter, system-ui, sans-serif;
+        background: #070912;
+        color: #f1f5f9;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .header img {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        object-fit: cover;
+      }
+      .title {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .sub {
+        font-size: 11px;
+        color: #94a3b8;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(24, 31, 54, 0.7);
+        margin-bottom: 6px;
+        font-size: 12px;
+      }
+      .badge {
+        font-family: monospace;
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 6px;
+      }
+      .ok {
+        background: rgba(45, 212, 191, 0.16);
+        color: #2dd4bf;
+      }
+      .off {
+        background: rgba(148, 163, 184, 0.16);
+        color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <img src="icon.png" alt="algeX" />
+      <div>
+        <div class="title">algeX Judge Bridge</div>
+        <div class="sub">Active on localhost:5173</div>
+      </div>
+    </div>
+    <div id="list"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>
