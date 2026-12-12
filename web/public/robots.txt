@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /analytics
+Disallow: /dashboard
+Disallow: /integrations/
+Disallow: /onboarding
+Disallow: /problems
+Disallow: /revision
+Disallow: /revisions
+Disallow: /roadmap
+Disallow: /settings
+Disallow: /study-sessions
+Disallow: /tasks
+
+Sitemap: https://codeorbit-brown-psi.vercel.app/sitemap.xml
