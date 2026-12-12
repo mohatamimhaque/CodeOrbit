@@ -1,5 +1,5 @@
-import React, { Suspense, lazy } from "react";
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import React, { Suspense, lazy, useEffect } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "./providers";
 import { AppShell } from "./AppShell";
@@ -8,6 +8,7 @@ import { apiRequest } from "../lib/api-client";
 import { OnboardingResponse, UserProfile } from "../types/domain";
 import { LoginPage } from "../features/auth/LoginPage";
 import { OnboardingPage } from "../features/onboarding/OnboardingPage";
+import { trackPageView } from "../lib/analytics";
 
 const DashboardPage = lazy(() => import("../features/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const RoadmapPage = lazy(() => import("../features/roadmap/RoadmapPage").then((m) => ({ default: m.RoadmapPage })));
@@ -100,6 +101,7 @@ const OnboardingGate: React.FC = () => {
 
 export const AppRouter: React.FC = () => (
   <BrowserRouter>
+    <GoogleAnalyticsTracker />
     <Suspense fallback={<OrbitLoader fullScreen label="Loading view..." />}>
       <Routes>
         <Route path="/login" element={<PublicOrLoginGate />} />
@@ -127,3 +129,13 @@ export const AppRouter: React.FC = () => (
     </Suspense>
   </BrowserRouter>
 );
+
+const GoogleAnalyticsTracker: React.FC = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    trackPageView(pathname);
+  }, [pathname]);
+
+  return null;
+};

@@ -14,4 +14,4 @@ Disallow: /settings
 Disallow: /study-sessions
 Disallow: /tasks
 
-Sitemap: https://codeorbit-brown-psi.vercel.app/sitemap.xml
+Sitemap: https://codeorbit.me/sitemap.xml
