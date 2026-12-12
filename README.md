@@ -50,3 +50,5 @@ Configure these environment variables in the Vercel project:
 - Web build: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
 
 Leave `VITE_API_BASE_URL` unset in Vercel so browser requests use the same-origin `/api/v1` route. The Vite development server proxies `/api/*` to the local backend. The backend is public through the `/api/*` rewrite; this static frontend has no server-side runtime to consume service bindings.
+
+The web app loads the Google Tag Manager container `GTM-KNHT6TJ5` and pushes `codeorbit_page_view` events on SPA navigation. In GTM, configure a Google tag with GA4 measurement ID `G-P87M1L85W2`, disable its automatic page view, and add a GA4 Event tag for `page_view` triggered by the `codeorbit_page_view` custom event.
