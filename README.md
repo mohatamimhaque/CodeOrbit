@@ -1,12 +1,12 @@
-# StackFlow
+# CodeOrbit
 
-**StackFlow** is a DSA and Competitive Programming learning management system with a React web workspace, FastAPI backend, Supabase PostgreSQL database, and Chrome/Edge Judge Bridge extension.
+**CodeOrbit** is a DSA and Competitive Programming learning management system with a React web workspace, FastAPI backend, Supabase PostgreSQL database, and Chrome/Edge Judge Bridge extension.
 
 ## Project Structure
 
 - `web/` - React + TypeScript + Vite web application
 - `backend/` - FastAPI backend API (`app/main.py`)
-- `extension/` - Chrome/Edge Manifest V3 extension (**StackFlow Judge Bridge**) for LeetCode, Codeforces, CSES, and AtCoder login verification, test runs, and submissions
+- `extension/` - Chrome/Edge Manifest V3 extension (**CodeOrbit Judge Bridge**) for LeetCode, Codeforces, CSES, and AtCoder login verification, test runs, and submissions
 - `db/` - PostgreSQL schema, RLS policies, and curriculum seed SQL scripts
 - `docs/` - Architecture, API, schema, and UI documentation
 
@@ -31,7 +31,7 @@ npm install
 npm run dev
 ```
 
-### 4. Browser Extension (StackFlow Judge Bridge)
+### 4. Browser Extension (CodeOrbit Judge Bridge)
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select the `extension/` folder.

@@ -1,5 +1,5 @@
 
-# StackFlow — UI/UX CSS Design System
+# CodeOrbit — UI/UX CSS Design System
 
 A professional, CSS-only design specification extracted from the project (`web/src/index.css`, `web/tailwind.config.js`, `web/index.html`, `web/src/app/AppShell.tsx`, `web/src/components/CursorAurora.tsx`, and `web/src/features/dashboard/DashboardPage.tsx`).
 

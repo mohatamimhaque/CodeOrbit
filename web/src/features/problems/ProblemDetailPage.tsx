@@ -219,7 +219,7 @@ export const ProblemDetailPage: React.FC = () => {
     }
   }, [languageOptions, language]);
 
-  // Detect StackFlow Judge Bridge browser extension and verify real login state
+  // Detect CodeOrbit Judge Bridge browser extension and verify real login state
   useEffect(() => {
     let active = true;
     const detect = async () => {
@@ -365,7 +365,7 @@ export const ProblemDetailPage: React.FC = () => {
       ok: false,
       text: extInstalled
         ? `Opened ${p.platform.toUpperCase()} login tab. Sign in there, then click Test & Submit again.`
-        : `Opened ${p.platform.toUpperCase()} login tab. Load the StackFlow Judge Bridge extension in Chrome/Edge to verify login automatically.`,
+        : `Opened ${p.platform.toUpperCase()} login tab. Load the CodeOrbit Judge Bridge extension in Chrome/Edge to verify login automatically.`,
     });
     setSyncingJudgeSession(false);
   };
@@ -452,7 +452,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "leetcode") {
         if (!extInstalled) {
           throw new Error(
-            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to LeetCode to run tests directly on LeetCode."
+            "Load the CodeOrbit Judge Bridge extension (extension/ folder) and log in to LeetCode to run tests directly on LeetCode."
           );
         }
         const slug = getLeetCodeSlug(p);
@@ -479,7 +479,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "codeforces") {
         if (!extInstalled) {
           throw new Error(
-            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to Codeforces to run tests on Codeforces."
+            "Load the CodeOrbit Judge Bridge extension (extension/ folder) and log in to Codeforces to run tests on Codeforces."
           );
         }
         const cfRun = await runCodeforcesViaExtension({
@@ -511,7 +511,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "cses") {
         if (!extInstalled) {
           throw new Error(
-            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to CSES first."
+            "Load the CodeOrbit Judge Bridge extension (extension/ folder) and log in to CSES first."
           );
         }
         const csesLogin = await checkJudgeLoginViaExtension("cses");
@@ -526,7 +526,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "atcoder") {
         if (!extInstalled) {
           throw new Error(
-            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to AtCoder first."
+            "Load the CodeOrbit Judge Bridge extension (extension/ folder) and log in to AtCoder first."
           );
         }
         const acRun = await runAtCoderViaExtension({
@@ -595,7 +595,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "codeforces") {
         if (!extInstalled) {
           throw new Error(
-            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to Codeforces to run tests on Codeforces."
+            "Load the CodeOrbit Judge Bridge extension (extension/ folder) and log in to Codeforces to run tests on Codeforces."
           );
         }
         const cfRun = await runCodeforcesViaExtension({
@@ -627,7 +627,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "cses") {
         if (!extInstalled) {
           throw new Error(
-            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to CSES first."
+            "Load the CodeOrbit Judge Bridge extension (extension/ folder) and log in to CSES first."
           );
         }
         const csesLogin = await checkJudgeLoginViaExtension("cses");
@@ -712,7 +712,7 @@ export const ProblemDetailPage: React.FC = () => {
     if (!extInstalled) {
       setSubmitBanner({
         ok: false,
-        text: `Load the StackFlow Judge Bridge extension (extension/ folder) in Chrome/Edge to verify your ${platformName} login and submit directly.`,
+        text: `Load the CodeOrbit Judge Bridge extension (extension/ folder) in Chrome/Edge to verify your ${platformName} login and submit directly.`,
         needsLogin: true,
       });
       return;

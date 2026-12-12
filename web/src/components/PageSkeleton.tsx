@@ -74,7 +74,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = "list" }) 
             <WaveBlock className="h-24 w-full rounded-2xl" />
           </div>
         </div>
-        <span className="sr-only">Loading StackFlow...</span>
+        <span className="sr-only">Loading CodeOrbit...</span>
       </div>
     );
   }

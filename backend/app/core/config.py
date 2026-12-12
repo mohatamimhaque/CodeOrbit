@@ -24,7 +24,7 @@ def _load_env_map() -> dict[str, str]:
 
 
 class Settings(BaseModel):
-    APP_NAME: str = "StackFlow API"
+    APP_NAME: str = "CodeOrbit API"
     API_V1_PREFIX: str = "/api/v1"
 
     SUPABASE_URL: str
@@ -50,7 +50,7 @@ class Settings(BaseModel):
 def get_settings() -> Settings:
     env = _load_env_map()
     return Settings(
-        APP_NAME=env.get("APP_NAME", "StackFlow API"),
+        APP_NAME=env.get("APP_NAME", "CodeOrbit API"),
         API_V1_PREFIX=env.get("API_V1_PREFIX", "/api/v1"),
         SUPABASE_URL=env["SUPABASE_URL"],
         SUPABASE_ANON_KEY=env["SUPABASE_ANON_KEY"],

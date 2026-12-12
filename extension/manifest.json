@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "StackFlow Judge Bridge",
+  "name": "CodeOrbit Judge Bridge",
   "version": "1.0.0",
-  "description": "Checks your online judge login status and pre-fills your solution from StackFlow into LeetCode, Codeforces, CSES, and AtCoder.",
+  "description": "Checks your online judge login status and pre-fills your solution from CodeOrbit into LeetCode, Codeforces, CSES, and AtCoder.",
   "permissions": [
     "tabs",
     "scripting",
@@ -31,7 +31,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "StackFlow Judge Bridge",
+    "default_title": "CodeOrbit Judge Bridge",
     "default_icon": {
       "128": "icon.png"
     }

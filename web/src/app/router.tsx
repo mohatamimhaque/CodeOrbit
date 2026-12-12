@@ -31,7 +31,7 @@ const AuthGate: React.FC = () => {
   });
 
   if (!authReady || (user && onboardingQ.isLoading)) {
-    return <OrbitLoader fullScreen label="Verifying your StackFlow session..." />;
+    return <OrbitLoader fullScreen label="Verifying your CodeOrbit session..." />;
   }
   if (!user) return <Navigate to="/login" replace />;
   if (onboardingQ.isError) {

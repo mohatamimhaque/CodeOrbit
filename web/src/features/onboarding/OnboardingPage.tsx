@@ -199,14 +199,14 @@ export const OnboardingPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <img
               src="/codeorbit-logo.png"
-              alt="StackFlow"
+              alt="CodeOrbit"
               className="h-10 w-10 shrink-0 rounded-xl object-cover shadow-[0_0_20px_rgba(139,92,246,0.25)]"
             />
             <div>
               <div className="text-xs font-mono uppercase tracking-wider text-primary">
                 Step {step} of 9
               </div>
-              <h1 className="text-xl font-bold">Welcome to StackFlow</h1>
+              <h1 className="text-xl font-bold">Welcome to CodeOrbit</h1>
             </div>
           </div>
           <button onClick={signOut} className="text-xs text-text-muted hover:text-red-400">

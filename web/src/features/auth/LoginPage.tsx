@@ -105,11 +105,11 @@ export const LoginPage: React.FC = () => {
         <div className="mb-6 flex items-center gap-3.5">
           <img
             src="/codeorbit-logo.png"
-            alt="StackFlow"
+            alt="CodeOrbit"
             className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-[0_0_24px_rgba(139,92,246,0.25)]"
           />
           <div>
-            <h1 className="text-xl font-bold tracking-tight">StackFlow</h1>
+            <h1 className="text-xl font-bold tracking-tight">CodeOrbit</h1>
             <p className="mt-0.5 text-xs text-text-muted">DSA &amp; Competitive Programming Workspace</p>
           </div>
         </div>
