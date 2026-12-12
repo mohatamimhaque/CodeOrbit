@@ -34,6 +34,15 @@ def start_study_session(
     user: Dict[str, Any] = Depends(get_current_user),
     db: SupabaseRestClient = Depends(get_supabase),
 ):
+    if payload.enrollment_id:
+        enrollment = db.select_one(
+            "codeorbit_roadmap_enrollments",
+            columns="id",
+            filters={"id": f"eq.{payload.enrollment_id}", "user_id": f"eq.{user['id']}"},
+        )
+        if not enrollment:
+            raise HTTPException(status_code=404, detail="Enrollment not found")
+
     now_iso = datetime.now(timezone.utc).isoformat()
     rows = db.insert(
         "codeorbit_study_sessions",
@@ -115,6 +124,8 @@ def end_study_session(
     )
     if not session:
         raise HTTPException(status_code=404, detail="Study session not found")
+    if session["status"] in ("completed", "abandoned"):
+        return {"session": session}
 
     now_dt = datetime.now(timezone.utc)
     focused = session["focused_seconds"]

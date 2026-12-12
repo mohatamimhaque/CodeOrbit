@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../lib/api-client";
 import { formatDayTitle } from "../../lib/format";
+import { sanitizeHtml } from "../../lib/sanitize-html";
 import { PageSkeleton } from "../../components/PageSkeleton";
 import { SubmissionHeatmap } from "../../components/SubmissionHeatmap";
 import { CustomSelect } from "../../components/CustomSelect";
@@ -22,6 +23,7 @@ export const DashboardPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [heatmapYear, setHeatmapYear] = useState<number | "current">("current");
   const [activeTab, setActiveTab] = useState<SectionTab>("all");
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const dashKey = ["dashboard", "today"] as const;
 
@@ -82,8 +84,9 @@ export const DashboardPage: React.FC = () => {
       });
       return { prev };
     },
-    onError: (_err, _vars, ctx) => {
+    onError: (err: Error, _vars, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(dashKey, ctx.prev);
+      setActionError(err.message || "Could not save change. Please try again.");
     },
     onSettled: invalidateDashboard,
   });
@@ -118,8 +121,9 @@ export const DashboardPage: React.FC = () => {
       }));
       return { prev };
     },
-    onError: (_err, _vars, ctx) => {
+    onError: (err: Error, _vars, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(dashKey, ctx.prev);
+      setActionError(err.message || "Could not save change. Please try again.");
     },
     onSettled: invalidateDashboard,
   });
@@ -149,8 +153,9 @@ export const DashboardPage: React.FC = () => {
       }));
       return { prev };
     },
-    onError: (_err, _vars, ctx) => {
+    onError: (err: Error, _vars, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(dashKey, ctx.prev);
+      setActionError(err.message || "Could not save change. Please try again.");
     },
     onSettled: () => {
       invalidateDashboard();
@@ -172,8 +177,9 @@ export const DashboardPage: React.FC = () => {
       }));
       return { prev };
     },
-    onError: (_err, _vars, ctx) => {
+    onError: (err: Error, _vars, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(dashKey, ctx.prev);
+      setActionError(err.message || "Could not save change. Please try again.");
     },
     onSettled: () => {
       invalidateDashboard();
@@ -225,6 +231,14 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {actionError && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-400">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} aria-label="Dismiss error" className="opacity-80 hover:opacity-100">
+            <span className="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        </div>
+      )}
       {/* Top Today's Hero Summary */}
       <div className="grid gap-4 lg:grid-cols-4">
         <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-r from-surface/95 via-surface/90 to-primary/10 p-6 lg:col-span-2">
@@ -388,7 +402,7 @@ export const DashboardPage: React.FC = () => {
                   </div>
                   <div
                     className="co-th-root"
-                    dangerouslySetInnerHTML={{ __html: art.content_html }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(art.content_html) }}
                   />
                 </article>
               ))}

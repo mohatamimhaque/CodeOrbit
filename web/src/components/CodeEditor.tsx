@@ -381,6 +381,22 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     });
   };
 
+  const displayOffsetToFullOffset = (dispOffset: number): number => {
+    if (foldedStarts.size === 0) return dispOffset;
+    let remaining = Math.max(0, dispOffset);
+    let dispLineIdx = 0;
+    while (dispLineIdx < displayLines.length - 1 && remaining > displayLines[dispLineIdx].length) {
+      remaining -= displayLines[dispLineIdx].length + 1;
+      dispLineIdx += 1;
+    }
+    const origLineIdx = visibleLineIndices[dispLineIdx] ?? lines.length - 1;
+    let fullOffset = 0;
+    for (let k = 0; k < origLineIdx; k++) {
+      fullOffset += lines[k].length + 1;
+    }
+    return fullOffset + Math.min(remaining, (lines[origLineIdx] ?? "").length);
+  };
+
   const handleDisplayChange = (nextDisplay: string) => {
     if (foldedStarts.size === 0) {
       commitValue(nextDisplay);
@@ -393,10 +409,49 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         nextFull[visibleLineIndices[i]] = nextDisplayLines[i];
       }
       commitValue(nextFull.join("\n"));
-    } else {
-      setFoldedStarts(new Set());
-      commitValue(nextDisplay);
+      return;
     }
+
+    // Preserve all hidden folded lines when line count changes while folded
+    let prefixLen = 0;
+    const minLen = Math.min(displayLines.length, nextDisplayLines.length);
+    while (prefixLen < minLen && displayLines[prefixLen] === nextDisplayLines[prefixLen]) {
+      prefixLen += 1;
+    }
+    let suffixLen = 0;
+    while (
+      suffixLen < minLen - prefixLen &&
+      displayLines[displayLines.length - 1 - suffixLen] ===
+        nextDisplayLines[nextDisplayLines.length - 1 - suffixLen]
+    ) {
+      suffixLen += 1;
+    }
+
+    const newEndDisp = nextDisplayLines.length - suffixLen;
+    const replacementLines = nextDisplayLines.slice(prefixLen, newEndDisp);
+
+    const origStart =
+      prefixLen < visibleLineIndices.length ? visibleLineIndices[prefixLen] : lines.length;
+    const origEnd =
+      suffixLen > 0 ? visibleLineIndices[visibleLineIndices.length - suffixLen] : lines.length;
+
+    // Collect any hidden lines that belonged to folds inside the modified visible span
+    const preservedHidden: string[] = [];
+    const visibleSet = new Set(visibleLineIndices);
+    for (let idx = origStart; idx < origEnd; idx++) {
+      if (!visibleSet.has(idx)) {
+        preservedHidden.push(lines[idx]);
+      }
+    }
+
+    const nextFull = [
+      ...lines.slice(0, origStart),
+      ...replacementLines,
+      ...preservedHidden,
+      ...lines.slice(origEnd),
+    ];
+    setFoldedStarts(new Set());
+    commitValue(nextFull.join("\n"));
   };
 
   const findMatches = useMemo(() => {
@@ -414,11 +469,16 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   const jumpToMatch = (idx: number) => {
     if (!findMatches.length || !textareaRef.current) return;
+    if (foldedStarts.size > 0) setFoldedStarts(new Set());
     const safeIdx = ((idx % findMatches.length) + findMatches.length) % findMatches.length;
     setFindMatchIdx(safeIdx);
     const pos = findMatches[safeIdx];
-    textareaRef.current.focus();
-    textareaRef.current.setSelectionRange(pos, pos + findQuery.trim().length);
+    requestAnimationFrame(() => {
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+        textareaRef.current.setSelectionRange(pos, pos + findQuery.trim().length);
+      }
+    });
   };
 
   const handleReplaceCurrent = () => {
@@ -437,6 +497,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const handleJumpToLine = (lineNum: number) => {
+    if (foldedStarts.size > 0) setFoldedStarts(new Set());
     const clamped = Math.max(1, Math.min(lines.length, lineNum));
     let offset = 0;
     for (let i = 0; i < clamped - 1; i++) {
@@ -488,9 +549,11 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   const applyCompletion = (item: CompletionItem) => {
     if (!textareaRef.current) return;
-    const pos = textareaRef.current.selectionStart;
-    const nextVal = value.slice(0, acWordStart) + item.insertText + value.slice(pos);
-    const nextPos = acWordStart + item.insertText.length;
+    const fullStart = displayOffsetToFullOffset(acWordStart);
+    const fullPos = displayOffsetToFullOffset(textareaRef.current.selectionStart);
+    if (foldedStarts.size > 0) setFoldedStarts(new Set());
+    const nextVal = value.slice(0, fullStart) + item.insertText + value.slice(fullPos);
+    const nextPos = fullStart + item.insertText.length;
     commitValue(nextVal);
     setAcItems([]);
     requestAnimationFrame(() => {
@@ -515,8 +578,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const toggleComment = (el: HTMLTextAreaElement) => {
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
+    const start = displayOffsetToFullOffset(el.selectionStart);
+    const end = displayOffsetToFullOffset(el.selectionEnd);
+    if (foldedStarts.size > 0) setFoldedStarts(new Set());
     const lineStart = value.lastIndexOf("\n", start - 1) + 1;
     const lineEndIdx = value.indexOf("\n", end);
     const blockEnd = lineEndIdx === -1 ? value.length : lineEndIdx;
@@ -716,7 +780,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
     if (mod && !e.shiftKey && e.key.toLowerCase() === "j") {
       e.preventDefault();
-      const pos = el.selectionStart;
+      const pos = displayOffsetToFullOffset(el.selectionStart);
+      if (foldedStarts.size > 0) setFoldedStarts(new Set());
       const nl = value.indexOf("\n", pos);
       if (nl !== -1) {
         const after = value.slice(nl + 1).replace(/^[ \t]+/, "");
@@ -763,7 +828,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
     if (mod && e.code === "Space") {
       e.preventDefault();
-      updateAutocomplete(value, el.selectionStart, true);
+      updateAutocomplete(displayValue, el.selectionStart, true);
       return;
     }
 
@@ -780,9 +845,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       return;
     }
 
-    const res = computeEditorKeyEdit(e, value, el.selectionStart, el.selectionEnd, languageKey);
+    const fullSelStart = displayOffsetToFullOffset(el.selectionStart);
+    const fullSelEnd = displayOffsetToFullOffset(el.selectionEnd);
+    const res = computeEditorKeyEdit(e, value, fullSelStart, fullSelEnd, languageKey);
     if (!res) return;
     e.preventDefault();
+    if (foldedStarts.size > 0) setFoldedStarts(new Set());
     commitValue(res.value);
     setAcItems([]);
     requestAnimationFrame(() => {

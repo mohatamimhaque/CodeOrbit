@@ -88,7 +88,7 @@ export const DailyTasksPage: React.FC = () => {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["roadmap"] });
+      queryClient.invalidateQueries({ queryKey: ["roadmaps"] });
     },
   });
 

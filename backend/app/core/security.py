@@ -14,6 +14,7 @@ from app.core.supabase_rest import SupabaseRestClient, get_supabase
 
 bearer_scheme = HTTPBearer(auto_error=False)
 _token_cache: Dict[str, tuple[float, Dict[str, Any]]] = {}
+_TOKEN_CACHE_MAX_SIZE = 1000
 
 
 def _b64url_decode(data: str) -> bytes:
@@ -40,7 +41,9 @@ def _decode_hs256_jwt(token: str, secret: str) -> Optional[Dict[str, Any]]:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token signature")
         payload = json.loads(_b64url_decode(payload_b64))
         exp = payload.get("exp")
-        if exp is not None and float(exp) < time.time():
+        if exp is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token missing expiration")
+        if float(exp) < time.time():
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired")
         return payload
     except HTTPException:
@@ -92,7 +95,15 @@ def verify_supabase_token(token: str) -> Dict[str, Any]:
         "email": user_data.get("email"),
         "role": user_data.get("role"),
     }
-    _token_cache[token_hash] = (time.time() + 60.0, user_info)
+    now = time.time()
+    if len(_token_cache) >= _TOKEN_CACHE_MAX_SIZE:
+        expired_keys = [k for k, (exp_ts, _) in _token_cache.items() if exp_ts <= now]
+        for k in expired_keys:
+            _token_cache.pop(k, None)
+        while len(_token_cache) >= _TOKEN_CACHE_MAX_SIZE:
+            oldest_key = min(_token_cache.items(), key=lambda item: item[1][0])[0]
+            _token_cache.pop(oldest_key, None)
+    _token_cache[token_hash] = (now + 60.0, user_info)
     return user_info
 
 

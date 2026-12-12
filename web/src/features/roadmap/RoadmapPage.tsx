@@ -68,6 +68,25 @@ export const RoadmapPage: React.FC = () => {
     return <PageSkeleton variant="roadmap" />;
   }
 
+  if (roadmapsQ.isError) {
+    return (
+      <div className="rounded-2xl bg-surface p-8 text-center">
+        <p className="text-sm font-medium text-text-main">Could not load study roadmaps.</p>
+        <p className="mt-1 text-xs text-text-muted">{(roadmapsQ.error as Error)?.message}</p>
+        <button
+          type="button"
+          onClick={() => roadmapsQ.refetch()}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white"
+        >
+          <span className="material-symbols-outlined text-[16px]">refresh</span>
+          <span>Retry</span>
+        </button>
+      </div>
+    );
+  }
+
+  const mutationError = (enrollMut.error || togglePauseMut.error || setDayMut.error) as Error | null;
+
   const enrollment = daysQ.data?.enrollment;
   const days = daysQ.data?.days || [];
   const totalDays = daysQ.data?.total ?? days.length;
@@ -81,6 +100,11 @@ export const RoadmapPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {mutationError && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-400">
+          {mutationError.message || "Could not update roadmap settings."}
+        </div>
+      )}
       {/* Roadmap Hero Banner */}
       {primaryRoadmap && (
         <div className="flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-gradient-to-r from-surface/95 via-surface/90 to-primary/10 p-6">
@@ -209,6 +233,18 @@ export const RoadmapPage: React.FC = () => {
             </div>
           ))}
         </div>
+      ) : daysQ.isError ? (
+        <div className="rounded-2xl bg-surface/85 p-8 text-center">
+          <p className="text-sm font-medium text-text-main">Could not load roadmap days.</p>
+          <button
+            type="button"
+            onClick={() => daysQ.refetch()}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white"
+          >
+            <span className="material-symbols-outlined text-[15px]">refresh</span>
+            <span>Retry</span>
+          </button>
+        </div>
       ) : days.length === 0 ? (
         <div className="rounded-2xl bg-surface/85 p-10 text-center text-sm text-text-muted">
           No days found for this selection.
@@ -237,7 +273,7 @@ export const RoadmapPage: React.FC = () => {
                         DAY {String(d.day_number).padStart(3, "0")}
                       </span>
                       <span className="rounded-md bg-surface-elevated px-2 py-0.5 uppercase text-text-muted">
-                        {d.day_type.replace("_", " ")}
+                        {String(d.day_type || "study").replace("_", " ")}
                       </span>
                       {d.scheduled_date && (
                         <span className="rounded-md bg-accent/15 px-2 py-0.5 font-medium text-accent">
@@ -313,7 +349,9 @@ export const RoadmapPage: React.FC = () => {
                                   : "text-text-muted"
                           }`}
                         >
-                          {p.user_status === "not_started" ? "Todo" : p.user_status.replace("_", " ")}
+                          {!p.user_status || p.user_status === "not_started"
+                            ? "Todo"
+                            : String(p.user_status).replace("_", " ")}
                         </span>
                       </Link>
                     ))}

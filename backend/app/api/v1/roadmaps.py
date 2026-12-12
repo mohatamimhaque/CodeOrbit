@@ -9,6 +9,38 @@ from app.services.problem_workspace import sanitize_theory_html
 
 router = APIRouter(tags=["roadmaps"])
 
+_IN_CHUNK_SIZE = 50
+
+
+def _select_in_chunks(
+    db: SupabaseRestClient,
+    table: str,
+    column: str,
+    ids: List[str],
+    *,
+    columns: str = "*",
+    extra_filters: Optional[Dict[str, str]] = None,
+    order: Optional[str] = None,
+    chunk_size: int = _IN_CHUNK_SIZE,
+    max_rows: Optional[int] = None,
+) -> List[Dict[str, Any]]:
+    """Fetch rows matching `column IN (ids)` in chunks to avoid HTTP 414 URI Too Long."""
+    if not ids:
+        return []
+    out: List[Dict[str, Any]] = []
+    for i in range(0, len(ids), chunk_size):
+        batch = ids[i : i + chunk_size]
+        filters: Dict[str, str] = dict(extra_filters or {})
+        filters[column] = f"in.({','.join(batch)})"
+        remaining = (max_rows - len(out)) if max_rows is not None else None
+        if remaining is not None and remaining <= 0:
+            break
+        rows = db.select(table, columns=columns, filters=filters, order=order, limit=remaining)
+        out.extend(rows)
+        if max_rows is not None and len(out) >= max_rows:
+            return out[:max_rows]
+    return out
+
 
 @router.get("/roadmaps")
 def list_roadmaps(
@@ -56,29 +88,41 @@ def bootstrap_curriculum(
     db: SupabaseRestClient = Depends(get_supabase),
 ):
     if version_id:
-        version = db.select_one("codeorbit_roadmap_versions", filters={"id": f"eq.{version_id}"})
+        version = db.select_one(
+            "codeorbit_roadmap_versions",
+            filters={"id": f"eq.{version_id}", "is_published": "eq.true"},
+        )
     else:
         roadmaps = db.select("codeorbit_roadmaps", filters={"is_published": "eq.true"}, order="created_at.asc", limit=1)
         version = (
-            db.select_one("codeorbit_roadmap_versions", filters={"id": f"eq.{roadmaps[0]['current_version_id']}"})
+            db.select_one(
+                "codeorbit_roadmap_versions",
+                filters={"id": f"eq.{roadmaps[0]['current_version_id']}", "is_published": "eq.true"},
+            )
             if roadmaps and roadmaps[0].get("current_version_id")
             else None
         )
     if not version:
         raise HTTPException(status_code=404, detail="Published roadmap version not found")
 
-    roadmap = db.select_one("codeorbit_roadmaps", filters={"id": f"eq.{version['roadmap_id']}"})
+    roadmap = db.select_one(
+        "codeorbit_roadmaps",
+        filters={"id": f"eq.{version['roadmap_id']}", "is_published": "eq.true"},
+    )
+    if not roadmap:
+        raise HTTPException(status_code=404, detail="Published roadmap not found")
+
     months = db.select("codeorbit_roadmap_months", filters={"roadmap_version_id": f"eq.{version['id']}"}, order="display_order.asc")
     topics = db.select("codeorbit_topics", order="topic_serial.asc", limit=500)
     days = db.select("codeorbit_roadmap_days", filters={"roadmap_version_id": f"eq.{version['id']}"}, order="day_number.asc", limit=500)
-    day_ids_filter = f"in.({','.join(d['id'] for d in days)})" if days else None
+    day_ids = [d["id"] for d in days]
 
-    day_topics = db.select("codeorbit_day_topics", filters={"roadmap_day_id": day_ids_filter}, limit=1000) if day_ids_filter else []
+    day_topics = _select_in_chunks(db, "codeorbit_day_topics", "roadmap_day_id", day_ids)
     resources = db.select("codeorbit_resources", limit=500)
-    day_resources = db.select("codeorbit_day_resources", filters={"roadmap_day_id": day_ids_filter}, order="display_order.asc", limit=2000) if day_ids_filter else []
+    day_resources = _select_in_chunks(db, "codeorbit_day_resources", "roadmap_day_id", day_ids, order="display_order.asc")
     problems = db.select("codeorbit_problems", order="problem_serial.asc", limit=1000)
-    day_problems = db.select("codeorbit_day_problems", filters={"roadmap_day_id": day_ids_filter}, order="display_order.asc", limit=2000) if day_ids_filter else []
-    daily_tasks = db.select("codeorbit_daily_tasks", filters={"roadmap_day_id": day_ids_filter}, order="display_order.asc", limit=3000) if day_ids_filter else []
+    day_problems = _select_in_chunks(db, "codeorbit_day_problems", "roadmap_day_id", day_ids, order="display_order.asc")
+    daily_tasks = _select_in_chunks(db, "codeorbit_daily_tasks", "roadmap_day_id", day_ids, order="display_order.asc")
 
     return {
         "roadmap": roadmap,
@@ -177,7 +221,7 @@ def get_roadmap_day_detail(
     db: SupabaseRestClient = Depends(get_supabase),
 ):
     if roadmap_id:
-        roadmap = db.select_one("codeorbit_roadmaps", filters={"id": f"eq.{roadmap_id}"})
+        roadmap = db.select_one("codeorbit_roadmaps", filters={"id": f"eq.{roadmap_id}", "is_published": "eq.true"})
     else:
         rms = db.select("codeorbit_roadmaps", filters={"is_published": "eq.true"}, order="created_at.asc", limit=1)
         roadmap = rms[0] if rms else None
@@ -248,7 +292,7 @@ def list_roadmap_days(
     user: Dict[str, Any] = Depends(get_current_user),
     db: SupabaseRestClient = Depends(get_supabase),
 ):
-    roadmap = db.select_one("codeorbit_roadmaps", filters={"id": f"eq.{roadmap_id}"})
+    roadmap = db.select_one("codeorbit_roadmaps", filters={"id": f"eq.{roadmap_id}", "is_published": "eq.true"})
     if not roadmap or not roadmap.get("current_version_id"):
         raise HTTPException(status_code=404, detail="Roadmap not found")
 
@@ -426,11 +470,13 @@ def suggest_recovery_plan(
         return {"missed_count": 0, "max_extra_per_day": 2, "suggestions": []}
 
     day_num_map = {d["id"]: d["day_number"] for d in prior_days}
-    tasks = db.select(
+    tasks = _select_in_chunks(
+        db,
         "codeorbit_daily_tasks",
-        filters={"roadmap_day_id": f"in.({','.join(d['id'] for d in prior_days)})"},
+        "roadmap_day_id",
+        [d["id"] for d in prior_days],
         order="display_order.asc",
-        limit=200,
+        max_rows=200,
     )
     prog_rows = db.select(
         "codeorbit_task_progress",
@@ -459,7 +505,17 @@ def apply_recovery_plan(
     user: Dict[str, Any] = Depends(get_current_user),
     db: SupabaseRestClient = Depends(get_supabase),
 ):
+    enrollment = db.select_one(
+        "codeorbit_roadmap_enrollments",
+        columns="id",
+        filters={"id": f"eq.{enrollment_id}", "user_id": f"eq.{user['id']}"},
+    )
+    if not enrollment:
+        raise HTTPException(status_code=404, detail="Enrollment not found")
+
     items = body.get("items", [])
+    if not isinstance(items, list):
+        raise HTTPException(status_code=400, detail="items must be a list")
     upserts = [
         {
             "user_id": user["id"],
@@ -469,7 +525,7 @@ def apply_recovery_plan(
             "scheduled_date": item["suggested_date"],
         }
         for item in items
-        if item.get("daily_task_id") and item.get("suggested_date")
+        if isinstance(item, dict) and item.get("daily_task_id") and item.get("suggested_date")
     ]
     if upserts:
         db.upsert("codeorbit_task_progress", upserts, on_conflict="user_id,enrollment_id,daily_task_id")

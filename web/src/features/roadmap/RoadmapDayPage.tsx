@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../lib/api-client";
 import { formatDayTitle } from "../../lib/format";
+import { sanitizeHtml } from "../../lib/sanitize-html";
 import { OrbitLoader } from "../../components/OrbitLoader";
 import { PageSkeleton } from "../../components/PageSkeleton";
 import { CustomSelect } from "../../components/CustomSelect";
@@ -291,7 +292,7 @@ export const RoadmapDayPage: React.FC = () => {
                 DAY {String(day.day_number).padStart(3, "0")}
               </span>
               <span className="rounded-lg bg-surface-elevated px-2.5 py-1 uppercase text-text-muted">
-                {day.day_type.replace("_", " ")}
+                {String(day.day_type || "study").replace("_", " ")}
               </span>
               {day.scheduled_date && (
                 <span className="rounded-lg bg-accent/15 px-2.5 py-1 font-semibold text-accent">
@@ -413,7 +414,7 @@ export const RoadmapDayPage: React.FC = () => {
                   </div>
                   <div
                     className="co-th-root"
-                    dangerouslySetInnerHTML={{ __html: art.content_html }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(art.content_html) }}
                   />
                 </article>
               ))}

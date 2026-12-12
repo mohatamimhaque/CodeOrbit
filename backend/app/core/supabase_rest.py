@@ -1,8 +1,16 @@
+import logging
 from typing import Any, Dict, List, Optional
 import httpx
 from fastapi import HTTPException, status
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
+
+_shared_http_client = httpx.Client(
+    timeout=20.0,
+    limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
+)
 
 
 class SupabaseRestClient:
@@ -27,29 +35,47 @@ class SupabaseRestClient:
     ) -> Any:
         headers = {**self.headers, **(extra_headers or {})}
         try:
-            resp = httpx.request(
+            resp = _shared_http_client.request(
                 method,
                 f"{self.base_url}/{path.lstrip('/')}",
                 params=params,
                 json=json_body,
                 headers=headers,
-                timeout=20.0,
             )
         except httpx.HTTPError as exc:
+            logger.error("Supabase REST request failed (%s %s): %s", method, path, exc)
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Supabase REST unreachable: {exc}",
+                detail="Database service temporarily unavailable",
             )
         if resp.status_code >= 400:
-            detail = resp.text
+            raw_detail = resp.text
             try:
                 err_json = resp.json()
-                detail = err_json.get("message") or err_json.get("details") or resp.text
+                raw_detail = err_json.get("message") or err_json.get("details") or resp.text
             except Exception:
                 pass
+            logger.warning(
+                "Supabase REST error %s on %s %s: %s",
+                resp.status_code,
+                method,
+                path,
+                raw_detail,
+            )
+            if resp.status_code >= 500:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Database service error",
+                )
+            if resp.status_code == status.HTTP_409_CONFLICT:
+                safe_detail = "Resource conflict"
+            elif resp.status_code == status.HTTP_404_NOT_FOUND:
+                safe_detail = "Resource not found"
+            else:
+                safe_detail = "Invalid database request"
             raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY if resp.status_code >= 500 else resp.status_code,
-                detail=f"Database error: {detail}",
+                status_code=resp.status_code,
+                detail=safe_detail,
             )
         if not resp.text:
             return []

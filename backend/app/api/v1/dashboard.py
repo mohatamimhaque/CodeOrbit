@@ -262,6 +262,14 @@ def update_task_progress(
     user: Dict[str, Any] = Depends(get_current_user),
     db: SupabaseRestClient = Depends(get_supabase),
 ):
+    enrollment = db.select_one(
+        "codeorbit_roadmap_enrollments",
+        columns="id",
+        filters={"id": f"eq.{payload.enrollment_id}", "user_id": f"eq.{user['id']}"},
+    )
+    if not enrollment:
+        raise HTTPException(status_code=404, detail="Enrollment not found")
+
     task = db.select_one("codeorbit_daily_tasks", filters={"id": f"eq.{task_id}"})
     if not task:
         raise HTTPException(status_code=404, detail="Daily task not found")

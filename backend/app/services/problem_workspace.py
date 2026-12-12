@@ -102,7 +102,7 @@ THEORY_SVG_ATTRS = {
     "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray",
     "stroke-linecap", "stroke-linejoin", "marker-end", "text-anchor",
     "font-size", "font-family", "font-weight", "transform", "offset",
-    "stop-color", "role", "aria-label", "id",
+    "stop-color", "role", "aria-label",
 }
 
 
@@ -138,7 +138,7 @@ class _SafeTheoryHtmlSanitizer(HTMLParser):
                 if val.startswith(("http://", "https://")):
                     safe_attrs.append(f'href="{escaped}" target="_blank" rel="noreferrer"')
             elif kl == "src" and t == "img":
-                if val.startswith(("http://", "https://", "data:image/svg+xml", "data:image/png", "data:image/jpeg", "data:image/webp")):
+                if val.startswith(("http://", "https://", "data:image/png", "data:image/jpeg", "data:image/webp")):
                     safe_attrs.append(f'src="{escaped}" loading="lazy"')
             elif kl in ("alt", "colspan", "rowspan") or kl in THEORY_SVG_ATTRS:
                 safe_attrs.append(f'{k}="{escaped}"')
@@ -879,6 +879,12 @@ def run_code_against_cases(
                     "results": [],
                 }
             data = resp.json()
+            if not isinstance(data, dict):
+                return {
+                    "compiled": False,
+                    "compile_error": "Online compiler returned an invalid response.",
+                    "results": [],
+                }
         except httpx.TimeoutException:
             results.append({
                 "name": tc_name,
@@ -890,6 +896,12 @@ def run_code_against_cases(
                 "runtime_ms": 20000.0,
             })
             continue
+        except (httpx.HTTPError, ValueError) as exc:
+            return {
+                "compiled": False,
+                "compile_error": f"Online compiler unavailable: {exc}",
+                "results": [],
+            }
         except Exception as exc:
             return {
                 "compiled": False,
@@ -898,14 +910,21 @@ def run_code_against_cases(
             }
 
         comp_err = (data.get("compiler_error") or "").strip()
-        if comp_err and not data.get("program_output") and data.get("status") != "0":
+        prog_err = (data.get("program_error") or "").strip()
+        signal = (data.get("signal") or "").strip()
+        raw_status = data.get("status")
+        exit_status = str(raw_status) if raw_status is not None else "0"
+        program_ran = bool(
+            data.get("program_output")
+            or prog_err
+            or data.get("program_message")
+            or signal
+        )
+        if comp_err and not program_ran and exit_status != "0":
             return {"compiled": False, "compile_error": comp_err, "results": []}
 
-        exit_status = str(data.get("status") or "0")
-        signal = (data.get("signal") or "").strip()
         actual = _normalize_output(data.get("program_output") or "")
         expected_norm = _normalize_output(tc_expected)
-        prog_err = (data.get("program_error") or "").strip()
 
         if signal == "SIGXCPU" or signal == "SIGKILL":
             status = "Time Limit Exceeded"

@@ -30,7 +30,7 @@ export const ProblemsPage: React.FC = () => {
   if (statusFilter) params.set("status", statusFilter);
   if (bookmarkedOnly) params.set("bookmarked", "true");
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["problems", { q, platform, difficulty, statusFilter, bookmarkedOnly, page, limit }],
     queryFn: () => apiRequest<any>(`/problems?${params.toString()}`),
   });
@@ -153,8 +153,27 @@ export const ProblemsPage: React.FC = () => {
         </div>
       </div>
 
+      {bookmarkMut.isError && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-400">
+          {(bookmarkMut.error as Error)?.message || "Could not update bookmark."}
+        </div>
+      )}
+
       {isLoading ? (
         <PageSkeleton variant="table" />
+      ) : isError ? (
+        <div className="rounded-2xl bg-surface/85 p-8 text-center">
+          <p className="text-sm font-medium text-text-main">Could not load problems.</p>
+          <p className="mt-1 text-xs text-text-muted">{(error as Error)?.message}</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white"
+          >
+            <span className="material-symbols-outlined text-[16px]">refresh</span>
+            <span>Retry</span>
+          </button>
+        </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl bg-surface/85">
           <table className="w-full text-left text-sm">
@@ -207,7 +226,9 @@ export const ProblemsPage: React.FC = () => {
                               : "bg-surface-elevated text-text-muted"
                       }`}
                     >
-                      {p.user_status === "not_started" ? "Todo" : p.user_status.replace("_", " ")}
+                      {!p.user_status || p.user_status === "not_started"
+                        ? "Todo"
+                        : String(p.user_status).replace("_", " ")}
                     </span>
                   </td>
                   <td className="px-5 py-4 text-right">

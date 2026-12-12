@@ -3,6 +3,7 @@ from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, HTTPException, Query
 import httpx
 
+from app.core.rate_limit import check_rate_limit
 from app.core.security import get_current_user
 from app.core.supabase_rest import SupabaseRestClient, get_supabase
 from app.schemas.models import ContestRegistrationPatch, ContestReminderCreate
@@ -79,6 +80,7 @@ def get_upcoming_contests(
     db: SupabaseRestClient = Depends(get_supabase),
 ):
     if refresh:
+        check_rate_limit(f"contests_refresh:{user['id']}", max_requests=5, window_seconds=300.0)
         _refresh_upcoming_contests(db)
     else:
         existing = db.select(

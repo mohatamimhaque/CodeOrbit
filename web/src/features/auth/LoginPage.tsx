@@ -38,7 +38,17 @@ export const LoginPage: React.FC = () => {
         options: { shouldCreateUser: true },
       });
       if (error) {
-        setErrorMsg(error.message);
+        const isRateLimit =
+          error.status === 429 ||
+          /rate[_ ]?limit|over_email_send_rate_limit|too many requests|for security purposes/i.test(error.message || "");
+        if (isRateLimit) {
+          setCooldown(60);
+          setErrorMsg(
+            "Too many verification code requests. Please wait at least 60 seconds before requesting another code."
+          );
+        } else {
+          setErrorMsg(error.message);
+        }
       } else {
         setStep("otp");
         setCooldown(60);
@@ -68,7 +78,14 @@ export const LoginPage: React.FC = () => {
         type: "email",
       });
       if (error) {
-        setErrorMsg(error.message || "Invalid or expired 8-digit OTP code.");
+        const isRateLimit =
+          error.status === 429 ||
+          /rate[_ ]?limit|too many requests/i.test(error.message || "");
+        setErrorMsg(
+          isRateLimit
+            ? "Too many verification attempts. Please wait a minute and request a new code."
+            : error.message || "Invalid or expired 8-digit OTP code."
+        );
       }
     } catch {
       setErrorMsg("Network error while verifying OTP.");
@@ -88,11 +105,11 @@ export const LoginPage: React.FC = () => {
         <div className="mb-6 flex items-center gap-3.5">
           <img
             src="/codeorbit-logo.png"
-            alt="algeX"
+            alt="StackFlow"
             className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-[0_0_24px_rgba(139,92,246,0.25)]"
           />
           <div>
-            <h1 className="text-xl font-bold tracking-tight">algeX</h1>
+            <h1 className="text-xl font-bold tracking-tight">StackFlow</h1>
             <p className="mt-0.5 text-xs text-text-muted">DSA &amp; Competitive Programming Workspace</p>
           </div>
         </div>

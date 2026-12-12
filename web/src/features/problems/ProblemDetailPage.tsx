@@ -33,6 +33,7 @@ import {
 } from "../../lib/judge-extension";
 import { getLanguagesForPlatform } from "../../lib/judge-languages";
 import { formatCodeByLanguage, getEditorIndentConfig } from "../../lib/editor-indent";
+import { sanitizeHtml } from "../../lib/sanitize-html";
 import { CodeEditor } from "../../components/CodeEditor";
 
 type EditorLanguage = string;
@@ -149,8 +150,19 @@ export const ProblemDetailPage: React.FC = () => {
 
   const gutterRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
+  const mountedRef = useRef(true);
+  const pollGenRef = useRef(0);
 
-  const { data, isLoading } = useQuery({
+  useEffect(() => {
+    mountedRef.current = true;
+    pollGenRef.current += 1;
+    return () => {
+      mountedRef.current = false;
+      pollGenRef.current += 1;
+    };
+  }, [problemId]);
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["problems", problemId, "detail"],
     enabled: !!problemId,
     queryFn: () => apiRequest<any>(`/problems/${problemId}`),
@@ -207,7 +219,7 @@ export const ProblemDetailPage: React.FC = () => {
     }
   }, [languageOptions, language]);
 
-  // Detect algeX Judge Bridge browser extension and verify real login state
+  // Detect StackFlow Judge Bridge browser extension and verify real login state
   useEffect(() => {
     let active = true;
     const detect = async () => {
@@ -263,7 +275,7 @@ export const ProblemDetailPage: React.FC = () => {
         setJudgeCreds(saved);
         setSubmitBanner((prev) => (prev?.needsLogin ? null : prev));
         if (wasLoggedOut) {
-          window.location.reload();
+          queryClient.invalidateQueries({ queryKey: ["problems", problemId, "statement"] });
         }
       } else {
         clearJudgeCredentials(p.platform);
@@ -289,12 +301,14 @@ export const ProblemDetailPage: React.FC = () => {
         String(event.data?.platform || "").toLowerCase() === String(p.platform).toLowerCase()
       ) {
         if (prevLoggedInRef.current !== true) {
-          setJudgeCredentials(p.platform, {
+          const saved = setJudgeCredentials(p.platform, {
             handle: event.data?.handle || "",
             browserSessionMarked: true,
           });
           prevLoggedInRef.current = true;
-          window.location.reload();
+          setJudgeCreds(saved);
+          setSubmitBanner((prev) => (prev?.needsLogin ? null : prev));
+          queryClient.invalidateQueries({ queryKey: ["problems", problemId, "statement"] });
         } else {
           void refreshJudgeStatus();
         }
@@ -351,7 +365,7 @@ export const ProblemDetailPage: React.FC = () => {
       ok: false,
       text: extInstalled
         ? `Opened ${p.platform.toUpperCase()} login tab. Sign in there, then click Test & Submit again.`
-        : `Opened ${p.platform.toUpperCase()} login tab. Load the algeX Judge Bridge extension in Chrome/Edge to verify login automatically.`,
+        : `Opened ${p.platform.toUpperCase()} login tab. Load the StackFlow Judge Bridge extension in Chrome/Edge to verify login automatically.`,
     });
     setSyncingJudgeSession(false);
   };
@@ -413,7 +427,13 @@ export const ProblemDetailPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ["problems"] });
       queryClient.invalidateQueries({ queryKey: ["revisions"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["roadmap"] });
+      queryClient.invalidateQueries({ queryKey: ["roadmaps"] });
+    },
+    onError: (e: Error) => {
+      setSubmitBanner({
+        ok: false,
+        text: e.message || "Submission failed. Please try again.",
+      });
     },
   });
 
@@ -432,7 +452,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "leetcode") {
         if (!extInstalled) {
           throw new Error(
-            "Load the algeX Judge Bridge extension (extension/ folder) and log in to LeetCode to run tests directly on LeetCode."
+            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to LeetCode to run tests directly on LeetCode."
           );
         }
         const slug = getLeetCodeSlug(p);
@@ -459,7 +479,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "codeforces") {
         if (!extInstalled) {
           throw new Error(
-            "Load the algeX Judge Bridge extension (extension/ folder) and log in to Codeforces to run tests on Codeforces."
+            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to Codeforces to run tests on Codeforces."
           );
         }
         const cfRun = await runCodeforcesViaExtension({
@@ -491,7 +511,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "cses") {
         if (!extInstalled) {
           throw new Error(
-            "Load the algeX Judge Bridge extension (extension/ folder) and log in to CSES first."
+            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to CSES first."
           );
         }
         const csesLogin = await checkJudgeLoginViaExtension("cses");
@@ -506,7 +526,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "atcoder") {
         if (!extInstalled) {
           throw new Error(
-            "Load the algeX Judge Bridge extension (extension/ folder) and log in to AtCoder first."
+            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to AtCoder first."
           );
         }
         const acRun = await runAtCoderViaExtension({
@@ -575,7 +595,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "codeforces") {
         if (!extInstalled) {
           throw new Error(
-            "Load the algeX Judge Bridge extension (extension/ folder) and log in to Codeforces to run tests on Codeforces."
+            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to Codeforces to run tests on Codeforces."
           );
         }
         const cfRun = await runCodeforcesViaExtension({
@@ -607,7 +627,7 @@ export const ProblemDetailPage: React.FC = () => {
       if (p?.platform === "cses") {
         if (!extInstalled) {
           throw new Error(
-            "Load the algeX Judge Bridge extension (extension/ folder) and log in to CSES first."
+            "Load the StackFlow Judge Bridge extension (extension/ folder) and log in to CSES first."
           );
         }
         const csesLogin = await checkJudgeLoginViaExtension("cses");
@@ -675,7 +695,13 @@ export const ProblemDetailPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ["problems"] });
       queryClient.invalidateQueries({ queryKey: ["revisions"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["roadmap"] });
+      queryClient.invalidateQueries({ queryKey: ["roadmaps"] });
+    },
+    onError: (e: Error) => {
+      setSubmitBanner({
+        ok: false,
+        text: e.message || "Submission failed. Please try again.",
+      });
     },
   });
 
@@ -686,7 +712,7 @@ export const ProblemDetailPage: React.FC = () => {
     if (!extInstalled) {
       setSubmitBanner({
         ok: false,
-        text: `Load the algeX Judge Bridge extension (extension/ folder) in Chrome/Edge to verify your ${platformName} login and submit directly.`,
+        text: `Load the StackFlow Judge Bridge extension (extension/ folder) in Chrome/Edge to verify your ${platformName} login and submit directly.`,
         needsLogin: true,
       });
       return;
@@ -792,7 +818,7 @@ export const ProblemDetailPage: React.FC = () => {
         queryClient.invalidateQueries({ queryKey: ["problems"] });
         queryClient.invalidateQueries({ queryKey: ["revisions"] });
         queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-        queryClient.invalidateQueries({ queryKey: ["roadmap"] });
+        queryClient.invalidateQueries({ queryKey: ["roadmaps"] });
         return;
       }
 
@@ -848,18 +874,21 @@ export const ProblemDetailPage: React.FC = () => {
 
         if (cfHandle && p.external_problem_id) {
           const extId = p.external_problem_id;
+          const pollGen = ++pollGenRef.current;
+          const isStale = () => !mountedRef.current || pollGen !== pollGenRef.current;
           const pollCf = async () => {
             let finished = false;
             let checking = false;
 
             const checkOnce = async (): Promise<boolean> => {
-              if (finished || checking) return finished;
+              if (finished || checking || isStale()) return true;
               checking = true;
               try {
                 const v = await checkCodeforcesVerdictViaExtension({
                   handle: cfHandle,
                   externalProblemId: extId,
                 });
+                if (isStale()) return true;
                 const isNewSubmission =
                   Boolean(v?.found) &&
                   (prevSubId === undefined || (v?.submissionId !== undefined && v.submissionId !== prevSubId));
@@ -875,30 +904,38 @@ export const ProblemDetailPage: React.FC = () => {
                 if (isNewSubmission && v?.verdict && v.verdict !== "TESTING") {
                   finished = true;
                   const isOk = v.verdict === "OK";
-                  await apiRequest(`/problems/${problemId}/attempts`, {
-                    method: "POST",
-                    body: JSON.stringify({
-                      verdict: isOk ? "accepted" : "wrong_answer",
-                      language: selectedLangObj.label,
-                      notes: `Codeforces: ${v.verdict} (${v.passedTestCount ?? 0} tests)`,
-                    }),
-                  });
-                  if (isOk) {
-                    await apiRequest(`/problems/${problemId}/progress`, {
-                      method: "PATCH",
-                      body: JSON.stringify({ status: "solved" }),
+                  try {
+                    await apiRequest(`/problems/${problemId}/attempts`, {
+                      method: "POST",
+                      body: JSON.stringify({
+                        verdict: isOk ? "accepted" : "wrong_answer",
+                        language: selectedLangObj.label,
+                        notes: `Codeforces: ${v.verdict} (${v.passedTestCount ?? 0} tests)`,
+                      }),
+                    });
+                    if (isOk) {
+                      await apiRequest(`/problems/${problemId}/progress`, {
+                        method: "PATCH",
+                        body: JSON.stringify({ status: "solved" }),
+                      });
+                    }
+                  } catch {
+                    // Verdict still displayed even if backend recording fails
+                  }
+                  if (!isStale()) {
+                    setSubmitBanner({
+                      ok: isOk,
+                      text: `Codeforces Verdict: ${v.verdict} (${v.passedTestCount ?? 0} tests passed).`,
                     });
                   }
-                  setSubmitBanner({
-                    ok: isOk,
-                    text: `Codeforces Verdict: ${v.verdict} (${v.passedTestCount ?? 0} tests passed).`,
-                  });
                   queryClient.invalidateQueries({ queryKey: ["problems"] });
                   queryClient.invalidateQueries({ queryKey: ["revisions"] });
                   queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-                  queryClient.invalidateQueries({ queryKey: ["roadmap"] });
+                  queryClient.invalidateQueries({ queryKey: ["roadmaps"] });
                   return true;
                 }
+              } catch {
+                // Ignore transient polling errors
               } finally {
                 checking = false;
               }
@@ -906,15 +943,15 @@ export const ProblemDetailPage: React.FC = () => {
             };
 
             const onFocus = () => {
-              void checkOnce();
+              if (!isStale()) void checkOnce();
             };
             window.addEventListener("focus", onFocus);
 
             try {
               for (let attempt = 0; attempt < 30; attempt++) {
-                if (finished) break;
+                if (finished || isStale()) break;
                 await new Promise((r) => setTimeout(r, 3000));
-                if (await checkOnce()) break;
+                if (isStale() || (await checkOnce())) break;
               }
             } finally {
               window.removeEventListener("focus", onFocus);
@@ -951,39 +988,54 @@ export const ProblemDetailPage: React.FC = () => {
           text: csesRes.note || "Submitted directly on CSES! Waiting for verdict...",
         });
         if (csesRes.tabId) {
+          const pollGen = ++pollGenRef.current;
+          const isStale = () => !mountedRef.current || pollGen !== pollGenRef.current;
           for (let attempt = 0; attempt < 20; attempt++) {
+            if (isStale()) break;
             await new Promise((r) => setTimeout(r, 2000));
-            const v = await checkCsesVerdictViaExtension({
-              tabId: csesRes.tabId,
-              taskId: p.external_problem_id,
-            });
-            if (v?.done && v.verdict) {
-              const isAccepted = Boolean(v.accepted);
-              await apiRequest(`/problems/${problemId}/attempts`, {
-                method: "POST",
-                body: JSON.stringify({
-                  verdict: isAccepted ? "accepted" : v.verdict === "COMPILE ERROR" ? "compile_error" : "wrong_answer",
-                  language: selectedLangObj.label,
-                  notes: `CSES: ${v.verdict}`,
-                }),
+            if (isStale()) break;
+            try {
+              const v = await checkCsesVerdictViaExtension({
+                tabId: csesRes.tabId,
+                taskId: p.external_problem_id,
               });
-              if (isAccepted) {
-                await apiRequest(`/problems/${problemId}/progress`, {
-                  method: "PATCH",
-                  body: JSON.stringify({ status: "solved" }),
-                });
+              if (isStale()) break;
+              if (v?.done && v.verdict) {
+                const isAccepted = Boolean(v.accepted);
+                try {
+                  await apiRequest(`/problems/${problemId}/attempts`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                      verdict: isAccepted ? "accepted" : v.verdict === "COMPILE ERROR" ? "compile_error" : "wrong_answer",
+                      language: selectedLangObj.label,
+                      notes: `CSES: ${v.verdict}`,
+                    }),
+                  });
+                  if (isAccepted) {
+                    await apiRequest(`/problems/${problemId}/progress`, {
+                      method: "PATCH",
+                      body: JSON.stringify({ status: "solved" }),
+                    });
+                  }
+                } catch {
+                  // Verdict still displayed even if backend recording fails
+                }
+                if (!isStale()) {
+                  setSubmitBanner({
+                    ok: isAccepted,
+                    text: isAccepted
+                      ? `CSES Verdict: ${v.verdict}! Marked as Solved.`
+                      : `CSES Verdict: ${v.verdict}.`,
+                  });
+                }
+                queryClient.invalidateQueries({ queryKey: ["problems"] });
+                queryClient.invalidateQueries({ queryKey: ["revisions"] });
+                queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+                queryClient.invalidateQueries({ queryKey: ["roadmaps"] });
+                break;
               }
-              setSubmitBanner({
-                ok: isAccepted,
-                text: isAccepted
-                  ? `CSES Verdict: ${v.verdict}! Marked as Solved.`
-                  : `CSES Verdict: ${v.verdict}.`,
-              });
-              queryClient.invalidateQueries({ queryKey: ["problems"] });
-              queryClient.invalidateQueries({ queryKey: ["revisions"] });
-              queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-              queryClient.invalidateQueries({ queryKey: ["roadmap"] });
-              break;
+            } catch {
+              // Ignore transient polling errors
             }
           }
         }
@@ -1016,43 +1068,63 @@ export const ProblemDetailPage: React.FC = () => {
           text: acRes.note || "Submitted directly on AtCoder! Waiting for verdict...",
         });
         if (acRes.contestId) {
+          const pollGen = ++pollGenRef.current;
+          const isStale = () => !mountedRef.current || pollGen !== pollGenRef.current;
           for (let attempt = 0; attempt < 20; attempt++) {
+            if (isStale()) break;
             await new Promise((r) => setTimeout(r, 2500));
-            const v = await checkAtCoderVerdictViaExtension({ contestId: acRes.contestId });
-            if (v?.done && v.verdict) {
-              const isAccepted = Boolean(v.accepted);
-              await apiRequest(`/problems/${problemId}/attempts`, {
-                method: "POST",
-                body: JSON.stringify({
-                  verdict: isAccepted ? "accepted" : v.verdict === "CE" ? "compile_error" : "wrong_answer",
-                  language: selectedLangObj.label,
-                  notes: `AtCoder: ${v.verdict}`,
-                }),
-              });
-              if (isAccepted) {
-                await apiRequest(`/problems/${problemId}/progress`, {
-                  method: "PATCH",
-                  body: JSON.stringify({ status: "solved" }),
-                });
+            if (isStale()) break;
+            try {
+              const v = await checkAtCoderVerdictViaExtension({ contestId: acRes.contestId });
+              if (isStale()) break;
+              if (v?.done && v.verdict) {
+                const isAccepted = Boolean(v.accepted);
+                try {
+                  await apiRequest(`/problems/${problemId}/attempts`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                      verdict: isAccepted ? "accepted" : v.verdict === "CE" ? "compile_error" : "wrong_answer",
+                      language: selectedLangObj.label,
+                      notes: `AtCoder: ${v.verdict}`,
+                    }),
+                  });
+                  if (isAccepted) {
+                    await apiRequest(`/problems/${problemId}/progress`, {
+                      method: "PATCH",
+                      body: JSON.stringify({ status: "solved" }),
+                    });
+                  }
+                } catch {
+                  // Verdict still displayed even if backend recording fails
+                }
+                if (!isStale()) {
+                  setSubmitBanner({
+                    ok: isAccepted,
+                    text: isAccepted
+                      ? `AtCoder Verdict: ${v.verdict}! Marked as Solved.`
+                      : `AtCoder Verdict: ${v.verdict}.`,
+                  });
+                }
+                queryClient.invalidateQueries({ queryKey: ["problems"] });
+                queryClient.invalidateQueries({ queryKey: ["revisions"] });
+                queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+                queryClient.invalidateQueries({ queryKey: ["roadmaps"] });
+                break;
               }
-              setSubmitBanner({
-                ok: isAccepted,
-                text: isAccepted
-                  ? `AtCoder Verdict: ${v.verdict}! Marked as Solved.`
-                  : `AtCoder Verdict: ${v.verdict}.`,
-              });
-              queryClient.invalidateQueries({ queryKey: ["problems"] });
-              queryClient.invalidateQueries({ queryKey: ["revisions"] });
-              queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-              queryClient.invalidateQueries({ queryKey: ["roadmap"] });
-              break;
+            } catch {
+              // Ignore transient polling errors
             }
           }
         }
         return;
       }
 
-      const res = await submitSolvedMut.mutateAsync();
+      let res: RunResponse | null = null;
+      try {
+        res = await submitSolvedMut.mutateAsync();
+      } catch {
+        return;
+      }
       const fillRes = await openAndFillSubmitViaExtension({
         platform: p.platform,
         externalProblemId: p.external_problem_id || "",
@@ -1095,6 +1167,29 @@ export const ProblemDetailPage: React.FC = () => {
 
   if (isLoading) {
     return <PageSkeleton variant="workspace" />;
+  }
+
+  if (isError || !p) {
+    return (
+      <div className="space-y-4 rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-sm text-red-400">
+        <div>{(error as Error)?.message || "Problem not found or could not be loaded."}</div>
+        <div className="flex flex-wrap items-center gap-3">
+          {isError && (
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-surface px-4 py-2 text-xs font-semibold text-text-main"
+            >
+              <span className="material-symbols-outlined text-[15px]">refresh</span>
+              <span>Retry</span>
+            </button>
+          )}
+          <Link to="/problems" className="inline-flex rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white">
+            Back to Problem Bank
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const activeCase = testCases[selectedCaseIdx] || testCases[0];
@@ -1295,7 +1390,7 @@ export const ProblemDetailPage: React.FC = () => {
                     {stmt?.statement_html ? (
                       <div
                         className="problem-statement text-sm leading-relaxed text-text-main"
-                        dangerouslySetInnerHTML={{ __html: stmt.statement_html }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(stmt.statement_html) }}
                       />
                     ) : (
                       <p className="text-sm text-text-muted">
@@ -1333,7 +1428,7 @@ export const ProblemDetailPage: React.FC = () => {
                               <div
                                 key={i}
                                 className="rounded-xl bg-canvas p-3 text-xs text-text-muted"
-                                dangerouslySetInnerHTML={{ __html: h }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeHtml(h) }}
                               />
                             ))}
                           </div>
@@ -1435,7 +1530,7 @@ export const ProblemDetailPage: React.FC = () => {
                         <div key={a.id} className="flex items-center justify-between rounded-xl bg-canvas px-3.5 py-2.5">
                           <div>
                             <span className={`font-semibold uppercase ${a.verdict === "accepted" ? "text-accent" : "text-amber-400"}`}>
-                              {a.verdict.replace("_", " ")}
+                              {String(a.verdict || "unknown").replace("_", " ")}
                             </span>
                             {a.language && <span className="ml-2 font-mono text-text-muted">{a.language}</span>}
                           </div>
@@ -1524,10 +1619,17 @@ export const ProblemDetailPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(currentCode);
-                    setCopiedCode(true);
-                    setTimeout(() => setCopiedCode(false), 1500);
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(currentCode);
+                      setCopiedCode(true);
+                      setTimeout(() => setCopiedCode(false), 1500);
+                    } catch {
+                      setSubmitBanner({
+                        ok: false,
+                        text: "Could not copy code to clipboard. Please copy manually.",
+                      });
+                    }
                   }}
                   className="inline-flex items-center gap-1 rounded-lg bg-surface-elevated/70 px-2.5 py-1.5 text-xs text-text-muted transition hover:text-text-main"
                 >

@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth, useTheme } from "./providers";
 import { apiRequest } from "../lib/api-client";
 import { UserProfile } from "../types/domain";
+import { PageSkeleton } from "../components/PageSkeleton";
 
 const NAV_GROUPS = [
   {
@@ -89,16 +90,16 @@ export const AppShell: React.FC = () => {
           <Link
             to="/dashboard"
             className={`flex items-center overflow-hidden ${collapsed ? "justify-center" : "gap-2.5"}`}
-            title="algeX"
+            title="StackFlow"
           >
             <img
               src="/codeorbit-logo.png"
-              alt="algeX"
+              alt="StackFlow"
               className="h-9 w-9 shrink-0 rounded-xl object-cover"
             />
             {!collapsed && (
               <div className="truncate">
-                <div className="text-base font-bold tracking-tight">algeX</div>
+                <div className="text-base font-bold tracking-tight">StackFlow</div>
                 <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
                   <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(45,212,191,0.8)]" />
                   <span>DSA &amp; CP Practice</span>
@@ -257,7 +258,9 @@ export const AppShell: React.FC = () => {
             transition={{ duration: 0.22, ease: "easeOut" }}
             className={`mx-auto w-full ${location.pathname.startsWith("/problems/") ? "max-w-[1440px]" : "max-w-6xl"}`}
           >
-            <Outlet />
+            <Suspense fallback={<PageSkeleton variant="list" />}>
+              <Outlet />
+            </Suspense>
           </motion.div>
         </main>
       </div>

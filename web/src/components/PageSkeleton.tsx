@@ -68,20 +68,13 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({ variant = "list" }) 
               <WaveBlock className="h-8 w-28 rounded-xl" />
             </div>
           </div>
-          <div className="mx-auto w-full max-w-6xl space-y-6 p-6 lg:p-8">
-            <div className="grid gap-4 lg:grid-cols-4">
-              <WaveBlock className="h-28 rounded-2xl lg:col-span-2" />
-              <WaveBlock className="h-28 rounded-2xl" />
-              <WaveBlock className="h-28 rounded-2xl" />
-            </div>
-            <WaveBlock className="h-48 w-full rounded-2xl" />
-            <div className="grid gap-6 lg:grid-cols-2">
-              <WaveBlock className="h-56 rounded-2xl" />
-              <WaveBlock className="h-56 rounded-2xl" />
-            </div>
+          <div className="mx-auto w-full max-w-6xl space-y-4 p-6 lg:p-8">
+            <WaveBlock className="h-8 w-48 rounded-xl" />
+            <WaveBlock className="h-24 w-full rounded-2xl" />
+            <WaveBlock className="h-24 w-full rounded-2xl" />
           </div>
         </div>
-        <span className="sr-only">Loading algeX...</span>
+        <span className="sr-only">Loading StackFlow...</span>
       </div>
     );
   }

@@ -201,11 +201,22 @@ export const AnalyticsPage: React.FC = () => {
               </span>
             )}
           </div>
-          <div className="mt-2 text-xs text-text-muted">Previous week: {weekPrev}</div>
+          <div className="mt-2 text-xs text-text-muted">
+            {reportQ.isError ? (
+              <span className="text-red-400">Weekly report unavailable</span>
+            ) : (
+              `Previous week: ${weekPrev}`
+            )}
+          </div>
         </div>
       </div>
 
       {/* Activity Heatmap */}
+      {heatmapQ.isError && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-400">
+          Could not load activity heatmap for {queryYear}.
+        </div>
+      )}
       <SubmissionHeatmap
         title="Activity Heatmap"
         unitLabel="learning points"
@@ -276,6 +287,17 @@ export const AnalyticsPage: React.FC = () => {
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="h-20 animate-pulse rounded-xl bg-canvas" />
             ))}
+          </div>
+        ) : masteryQ.isError ? (
+          <div className="rounded-xl bg-canvas p-8 text-center text-xs text-red-400">
+            Could not load topic mastery data.
+            <button
+              type="button"
+              onClick={() => masteryQ.refetch()}
+              className="ml-3 rounded-lg bg-primary px-3 py-1 font-semibold text-white"
+            >
+              Retry
+            </button>
           </div>
         ) : filteredTopics.length === 0 ? (
           <div className="rounded-xl bg-canvas p-8 text-center text-xs text-text-muted">

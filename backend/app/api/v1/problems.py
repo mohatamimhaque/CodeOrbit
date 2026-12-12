@@ -1,7 +1,9 @@
 from datetime import date, datetime, timedelta, timezone
+import re
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.core.rate_limit import check_rate_limit
 from app.core.security import get_current_user
 from app.core.supabase_rest import SupabaseRestClient, get_supabase
 from app.schemas.models import (
@@ -59,7 +61,9 @@ def list_problems(
     if difficulty:
         filters["difficulty"] = f"eq.{difficulty}"
     if q:
-        filters["title"] = f"ilike.*{q}*"
+        safe_q = re.sub(r"[,()*%\\]", "", q).strip()[:120]
+        if safe_q:
+            filters["title"] = f"ilike.*{safe_q}*"
 
     if topic_id:
         pt_rows = db.select("codeorbit_problem_topics", columns="problem_id", filters={"topic_id": f"eq.{topic_id}"})
@@ -369,6 +373,7 @@ def run_problem_code(
     user: Dict[str, Any] = Depends(get_current_user),
     db: SupabaseRestClient = Depends(get_supabase),
 ):
+    check_rate_limit(f"problem_run:{user['id']}", max_requests=15, window_seconds=60.0)
     problem = db.select_one("codeorbit_problems", filters={"id": f"eq.{problem_id}"})
     if not problem:
         raise HTTPException(status_code=404, detail="Problem not found")

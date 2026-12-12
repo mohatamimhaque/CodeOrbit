@@ -12,7 +12,6 @@ export const AdminPage: React.FC = () => {
   const [url, setUrl] = useState("");
   const [difficulty, setDifficulty] = useState("Medium");
 
-  const roadmapsQ = useQuery({ queryKey: ["admin", "roadmaps"], queryFn: () => apiRequest<any>("/admin/roadmaps") });
   const logsQ = useQuery({ queryKey: ["admin", "audit-logs"], queryFn: () => apiRequest<any>("/admin/audit-logs") });
 
   const addProbMut = useMutation({
@@ -29,8 +28,23 @@ export const AdminPage: React.FC = () => {
     },
   });
 
-  if (roadmapsQ.isLoading) {
+  if (logsQ.isLoading) {
     return <PageSkeleton variant="list" />;
+  }
+
+  if (logsQ.isError) {
+    return (
+      <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-sm text-red-400">
+        <div>{(logsQ.error as Error)?.message || "Could not load admin console."}</div>
+        <button
+          type="button"
+          onClick={() => logsQ.refetch()}
+          className="mt-3 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white"
+        >
+          Retry
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -70,12 +84,17 @@ export const AdminPage: React.FC = () => {
             className="w-full py-2 text-sm"
           />
         </div>
+        {addProbMut.isError && (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400">
+            {(addProbMut.error as Error)?.message || "Failed to save problem."}
+          </div>
+        )}
         <button
           disabled={!extId || !title || !url || addProbMut.isPending}
           onClick={() => addProbMut.mutate()}
           className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
-          Save Problem
+          {addProbMut.isPending ? "Saving..." : "Save Problem"}
         </button>
       </section>
 

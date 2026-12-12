@@ -223,9 +223,9 @@ export const PlatformProfilePage: React.FC<{ platform: "leetcode" | "codeforces"
         </div>
       )}
 
-      {connectMut.error && (
+      {(connectMut.error || syncMut.error) && (
         <div className="rounded-xl bg-red-500/10 p-4 text-sm text-red-400">
-          {(connectMut.error as Error).message}
+          {((connectMut.error || syncMut.error) as Error).message}
         </div>
       )}
 

@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 import httpx
 
+from app.core.rate_limit import check_rate_limit
 from app.core.security import get_current_user
 from app.core.supabase_rest import SupabaseRestClient, get_supabase
 from app.schemas.models import PlatformConnectRequest
@@ -53,18 +54,26 @@ def _compute_max_streak(active_dates: List[date]) -> int:
 
 
 def _fetch_codeforces_data(handle: str) -> Dict[str, Any]:
-    with httpx.Client(timeout=25.0) as client:
-        info_resp = client.get("https://codeforces.com/api/user.info", params={"handles": handle})
-        if info_resp.status_code != 200 or info_resp.json().get("status") != "OK":
-            raise HTTPException(status_code=404, detail=f"Codeforces handle '{handle}' not found or API unavailable")
-        user_info = info_resp.json()["result"][0]
+    try:
+        with httpx.Client(timeout=25.0) as client:
+            info_resp = client.get("https://codeforces.com/api/user.info", params={"handles": handle})
+            if info_resp.status_code != 200 or info_resp.json().get("status") != "OK":
+                raise HTTPException(status_code=404, detail=f"Codeforces handle '{handle}' not found or API unavailable")
+            user_info = info_resp.json()["result"][0]
 
-        rating_resp = client.get("https://codeforces.com/api/user.rating", params={"handle": handle})
-        ratings = rating_resp.json().get("result", []) if rating_resp.status_code == 200 and rating_resp.json().get("status") == "OK" else []
+            rating_resp = client.get("https://codeforces.com/api/user.rating", params={"handle": handle})
+            ratings = rating_resp.json().get("result", []) if rating_resp.status_code == 200 and rating_resp.json().get("status") == "OK" else []
 
-        # Fetch full submission history so total_solved and submission calendar reflect actual totals
-        sub_resp = client.get("https://codeforces.com/api/user.status", params={"handle": handle, "from": 1})
-        subs = sub_resp.json().get("result", []) if sub_resp.status_code == 200 and sub_resp.json().get("status") == "OK" else []
+            # Fetch full submission history so total_solved and submission calendar reflect actual totals
+            sub_resp = client.get("https://codeforces.com/api/user.status", params={"handle": handle, "from": 1})
+            subs = sub_resp.json().get("result", []) if sub_resp.status_code == 200 and sub_resp.json().get("status") == "OK" else []
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Codeforces API temporarily unreachable: {exc}",
+        )
 
     solved_keys = set()
     tag_counts: Dict[str, int] = {}
@@ -178,7 +187,14 @@ def _fetch_leetcode_data(handle: str, year: Optional[int] = None) -> Dict[str, A
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="LeetCode public endpoint returned an unexpected status",
         )
-    data = resp.json().get("data", {})
+    try:
+        body = resp.json() or {}
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="LeetCode public endpoint returned invalid JSON",
+        )
+    data = body.get("data") or {}
     matched = data.get("matchedUser")
     if not matched:
         raise HTTPException(status_code=404, detail=f"LeetCode user '{handle}' not found")
@@ -312,6 +328,7 @@ def sync_codeforces(
     user: Dict[str, Any] = Depends(get_current_user),
     db: SupabaseRestClient = Depends(get_supabase),
 ):
+    check_rate_limit(f"sync_cf:{user['id']}", max_requests=5, window_seconds=300.0)
     prof = db.select_one(
         "codeorbit_platform_profiles",
         filters={"user_id": f"eq.{user['id']}", "platform": "eq.codeforces"},
@@ -475,6 +492,7 @@ def sync_leetcode(
     user: Dict[str, Any] = Depends(get_current_user),
     db: SupabaseRestClient = Depends(get_supabase),
 ):
+    check_rate_limit(f"sync_lc:{user['id']}", max_requests=5, window_seconds=300.0)
     prof = db.select_one(
         "codeorbit_platform_profiles",
         filters={"user_id": f"eq.{user['id']}", "platform": "eq.leetcode"},

@@ -39,7 +39,8 @@ export const RevisionsPage: React.FC = () => {
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       apiRequest(`/revisions/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
     onMutate: async ({ id, status }) => {
-      const queueKey = ["revisions", bucket] as const;
+      const activeBucket = bucket;
+      const queueKey = ["revisions", activeBucket] as const;
       const analyticsKey = ["revisions", "analytics"] as const;
       await queryClient.cancelQueries({ queryKey: ["revisions"] });
       const prevQueue = queryClient.getQueryData(queueKey);
@@ -56,7 +57,7 @@ export const RevisionsPage: React.FC = () => {
       queryClient.setQueryData(analyticsKey, (old: any) => {
         if (!old) return old;
         const completed = (old.completed_revisions || 0) + (status === "completed" ? 1 : 0);
-        const overdue = Math.max(0, (old.overdue_revisions || 0) - (bucket === "overdue" ? 1 : 0));
+        const overdue = Math.max(0, (old.overdue_revisions || 0) - (activeBucket === "overdue" ? 1 : 0));
         const total = old.total_revisions || 0;
         const pct = total ? Math.round((completed / total) * 1000) / 10 : old.completion_percentage;
         return {
@@ -67,10 +68,10 @@ export const RevisionsPage: React.FC = () => {
         };
       });
 
-      return { prevQueue, prevAnalytics };
+      return { prevQueue, prevAnalytics, activeBucket };
     },
     onError: (_err, _vars, ctx) => {
-      if (ctx?.prevQueue) queryClient.setQueryData(["revisions", bucket], ctx.prevQueue);
+      if (ctx?.prevQueue) queryClient.setQueryData(["revisions", ctx.activeBucket], ctx.prevQueue);
       if (ctx?.prevAnalytics) queryClient.setQueryData(["revisions", "analytics"], ctx.prevAnalytics);
     },
     onSettled: () => {
@@ -154,7 +155,18 @@ export const RevisionsPage: React.FC = () => {
             </div>
           </div>
         )}
+        {analyticsQ.isError && (
+          <div className="mt-4 rounded-xl bg-red-500/10 px-4 py-2.5 text-xs text-red-400">
+            Could not load revision analytics.
+          </div>
+        )}
       </div>
+
+      {updateMut.isError && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-400">
+          {(updateMut.error as Error)?.message || "Could not update revision status. Please try again."}
+        </div>
+      )}
 
       {/* Bucket Tabs */}
       <div className="flex flex-wrap items-center gap-2">

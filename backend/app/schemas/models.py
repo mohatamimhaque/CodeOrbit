@@ -222,7 +222,7 @@ class SyncMutationItem(BaseModel):
 
 class SyncBatchRequest(BaseModel):
     device_id: Optional[str] = None
-    mutations: List[SyncMutationItem]
+    mutations: List[SyncMutationItem] = Field(..., max_length=200)
 
 
 class AdminTopicUpsert(BaseModel):
