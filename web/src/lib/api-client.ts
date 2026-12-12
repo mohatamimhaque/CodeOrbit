@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:8000").replace(/\/$/, "");
+const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string) || "").replace(/\/$/, "");
 
 export class ApiError extends Error {
   status: number;

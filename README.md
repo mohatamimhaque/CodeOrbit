@@ -39,3 +39,14 @@ npm run dev
 
 ### 5. Database
 Apply the SQL scripts in `db/` in order (`001_schema.sql` through `006_day_theory_html.sql`) — see `db/README.md` for details.
+
+## Vercel Deployment
+
+Deploy from the repository root with Vercel Services enabled. The root `vercel.json` routes `/api/*` requests to the `backend` service and all other paths to the `web` service.
+
+Configure these environment variables in the Vercel project:
+
+- Backend: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_JWT_SECRET`
+- Web build: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+
+Leave `VITE_API_BASE_URL` unset in Vercel so browser requests use the same-origin `/api/v1` route. The Vite development server proxies `/api/*` to the local backend. The backend is public through the `/api/*` rewrite; this static frontend has no server-side runtime to consume service bindings.
