@@ -42,7 +42,7 @@ Apply the SQL scripts in `db/` in order (`001_schema.sql` through `006_day_theor
 
 ## Vercel Deployment
 
-Deploy from the repository root with Vercel Services enabled. The root `vercel.json` routes `/api/*` requests to the `backend` service and all other paths to the `web` service.
+Deploy from the repository root with Vercel Services enabled. The root `vercel.json` routes `/api/*` requests to the `backend` service and all other paths to the `web` service. The web service rewrites frontend paths such as `/analytics` to `index.html` so React Router can handle direct visits and refreshes.
 
 Configure these environment variables in the Vercel project:
 
