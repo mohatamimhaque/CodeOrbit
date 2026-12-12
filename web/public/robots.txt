@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://codeorbit.me/sitemap.xml
+Sitemap: https://www.codeorbit.me/sitemap.xml

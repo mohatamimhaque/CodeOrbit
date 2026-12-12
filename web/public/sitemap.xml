@@ -1,48 +1,48 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://codeorbit.me/</loc>
+    <loc>https://www.codeorbit.me/</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/login</loc>
+    <loc>https://www.codeorbit.me/login</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/onboarding</loc>
+    <loc>https://www.codeorbit.me/onboarding</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/dashboard</loc>
+    <loc>https://www.codeorbit.me/dashboard</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/roadmap</loc>
+    <loc>https://www.codeorbit.me/roadmap</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/roadmap/days/1</loc>
+    <loc>https://www.codeorbit.me/roadmap/days/1</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/tasks</loc>
+    <loc>https://www.codeorbit.me/tasks</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/problems</loc>
+    <loc>https://www.codeorbit.me/problems</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/revision</loc>
+    <loc>https://www.codeorbit.me/revision</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/analytics</loc>
+    <loc>https://www.codeorbit.me/analytics</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/integrations/leetcode</loc>
+    <loc>https://www.codeorbit.me/integrations/leetcode</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/integrations/codeforces</loc>
+    <loc>https://www.codeorbit.me/integrations/codeforces</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/study-sessions</loc>
+    <loc>https://www.codeorbit.me/study-sessions</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/settings</loc>
+    <loc>https://www.codeorbit.me/settings</loc>
   </url>
   <url>
-    <loc>https://codeorbit.me/admin</loc>
+    <loc>https://www.codeorbit.me/admin</loc>
   </url>
 </urlset>
