@@ -3,4 +3,46 @@
   <url>
     <loc>https://codeorbit.me/</loc>
   </url>
+  <url>
+    <loc>https://codeorbit.me/login</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/onboarding</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/dashboard</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/roadmap</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/roadmap/days/1</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/tasks</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/problems</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/revision</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/analytics</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/integrations/leetcode</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/integrations/codeforces</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/study-sessions</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/settings</loc>
+  </url>
+  <url>
+    <loc>https://codeorbit.me/admin</loc>
+  </url>
 </urlset>
